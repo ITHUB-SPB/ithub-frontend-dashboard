@@ -28,13 +28,13 @@ const data: Entry[] = [
         id: 1,
         phone: "+79991110022",
         birthDate: "21.06.2000",
-        bookingDate: "28.11.2026",
+        bookingDate: "21.11.2026",
     },
     {
         id: 2,
         phone: "+79050000011",
         birthDate: "11.04.2003",
-        bookingDate: "29.11.2026",
+        bookingDate: "26.11.2026",
     },
     {
         id: 3,
@@ -71,7 +71,28 @@ const columns = columnHelper.columns([
         ),
     }),
     columnHelper.accessor("birthDate", { header: "Birth Date" }),
-    columnHelper.accessor("bookingDate", { header: "Booking Date" }),
+    columnHelper.accessor(
+        (entry) => {
+            const [day, month, year] = entry.bookingDate.split(".").map(Number);
+
+            return new Date(year, month - 1, day);
+        },
+        {
+            id: "bookingDate",
+            sortFn: "datetime",
+            header: ({ column }) => (
+                <Button
+                    onClick={() =>
+                        column.toggleSorting(column.getIsSorted() === "asc")
+                    }
+                >
+                    Booking Date
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+            ),
+            cell: ({ row }) => row.original.bookingDate,
+        },
+    ),
 ]);
 
 export default function TanstackTable() {
@@ -107,7 +128,7 @@ export default function TanstackTable() {
                     {tableHelper.getHeaderGroups().map((headerGroup) => (
                         <table.TableRow key={headerGroup.id}>
                             {headerGroup.headers.map((header) => (
-                                <table.TableHead>
+                                <table.TableHead key={header.id}>
                                     {header.isPlaceholder ? null : (
                                         <tableHelper.FlexRender
                                             header={header}
