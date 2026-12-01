@@ -13,7 +13,11 @@ import {
     sortFn_alphanumeric,
     createColumnHelper,
     useTable,
+    columnFilteringFeature,
+    createFilteredRowModel,
+    filterFn_inDateRange,
     type SortingState,
+    type ColumnFiltersState,
 } from "@tanstack/react-table";
 
 type Entry = {
@@ -46,8 +50,11 @@ const data: Entry[] = [
 
 const features = tableFeatures({
     rowSortingFeature,
+    columnFilteringFeature, // тогл апи фильтрации
     sortedRowModel: createSortedRowModel(),
+    filteredRowModel: createFilteredRowModel(), // получает отфильтрованные строки
     sortFns: { alphanumeric: sortFn_alphanumeric, datetime: sortFn_datetime },
+    filterFns: { inDateRange: filterFn_inDateRange }, // inDateRange - функция фильтрации по дате
 });
 
 const columnHelper = createColumnHelper<typeof features, Entry>();
@@ -74,12 +81,12 @@ const columns = columnHelper.columns([
     columnHelper.accessor(
         (entry) => {
             const [day, month, year] = entry.bookingDate.split(".").map(Number);
-
             return new Date(year, month - 1, day);
         },
         {
             id: "bookingDate",
             sortFn: "datetime",
+            filterFn: "inDateRange",
             header: ({ column }) => (
                 <Button
                     onClick={() =>
@@ -98,6 +105,8 @@ const columns = columnHelper.columns([
 export default function TanstackTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [search, setSearch] = useState("");
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const [bookingDateFilter, setBookingDateFilter] = useState("");
 
     const filteredData = data.filter((entry) =>
         entry.phone.toLowerCase().includes(search.toLowerCase()),
@@ -108,8 +117,10 @@ export default function TanstackTable() {
         data: filteredData,
         columns,
         onSortingChange: setSorting,
+        onColumnFiltersChange: setColumnFilters,
         state: {
             sorting,
+            columnFilters,
         },
     });
 
@@ -121,6 +132,32 @@ export default function TanstackTable() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-1/2"
+            />
+
+            <Input
+                type="date"
+                placeholder="Фильтрация по дате записи..."
+                value={bookingDateFilter}
+                onChange={(e) => {
+                    const value = e.target.value;
+
+                    setBookingDateFilter(value);
+
+                    if (!value) {
+                        setColumnFilters([]);
+                        return;
+                    }
+
+                    const [year, month, day] = value.split("-").map(Number);
+                    const date = new Date(year, month - 1, day);
+
+                    setColumnFilters([
+                        {
+                            id: "bookingDate",
+                            value: [date, date],
+                        },
+                    ]);
+                }}
             />
 
             <table.Table className="w-1/2">
