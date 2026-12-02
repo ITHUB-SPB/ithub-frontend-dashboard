@@ -46,6 +46,18 @@ const data: Entry[] = [
         birthDate: "14.01.2001",
         bookingDate: "29.11.2026",
     },
+    {
+        id: 4,
+        phone: "+79889290033",
+        birthDate: "14.01.2001",
+        bookingDate: "29.10.2026",
+    },
+    {
+        id: 5,
+        phone: "+78887776633",
+        birthDate: "14.01.2001",
+        bookingDate: "01.01.2026",
+    },
 ];
 
 const features = tableFeatures({
@@ -131,13 +143,14 @@ export default function TanstackTable() {
                 placeholder="Поиск по номеру телефона..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-1/2"
+                className="w-1/2 mr-2"
             />
 
             <Input
                 type="date"
                 placeholder="Фильтрация по дате записи..."
                 value={bookingDateFilter}
+                className="w-1/2"
                 onChange={(e) => {
                     const value = e.target.value;
 
