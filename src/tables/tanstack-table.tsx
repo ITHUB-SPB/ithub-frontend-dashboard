@@ -4,6 +4,8 @@ import { ArrowUpDown } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import * as table from "../components/ui/table";
+import CreateBookingDialog from "#/components/create-booking-dialog";
+import { type CreateBookingData } from "#/schema";
 
 import {
     tableFeatures,
@@ -25,38 +27,44 @@ type Entry = {
     phone: string;
     birthDate: string;
     bookingDate: string;
+    bookingTime: string;
 };
 
-const data: Entry[] = [
+const initialData: Entry[] = [
     {
         id: 1,
         phone: "+79991110022",
         birthDate: "21.06.2000",
         bookingDate: "21.11.2026",
+        bookingTime: "12:00",
     },
     {
         id: 2,
         phone: "+79050000011",
         birthDate: "11.04.2003",
         bookingDate: "26.11.2026",
+        bookingTime: "13:30",
     },
     {
         id: 3,
         phone: "+79121110000",
         birthDate: "14.01.2001",
         bookingDate: "29.11.2026",
+        bookingTime: "15:00",
     },
     {
         id: 4,
         phone: "+79889290033",
         birthDate: "14.01.2001",
         bookingDate: "29.10.2026",
+        bookingTime: "16:00",
     },
     {
         id: 5,
         phone: "+78887776633",
         birthDate: "14.01.2001",
         bookingDate: "01.01.2026",
+        bookingTime: "17:30",
     },
 ];
 
@@ -112,6 +120,9 @@ const columns = columnHelper.columns([
             cell: ({ row }) => row.original.bookingDate,
         },
     ),
+    columnHelper.accessor("bookingTime", {
+        header: "Booking Time",
+    }),
 ]);
 
 export default function TanstackTable() {
@@ -119,10 +130,29 @@ export default function TanstackTable() {
     const [search, setSearch] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [bookingDateFilter, setBookingDateFilter] = useState("");
+    const [data, setData] = useState<Entry[]>(initialData);
 
     const filteredData = data.filter((entry) =>
         entry.phone.toLowerCase().includes(search.toLowerCase()),
     );
+
+    const handleCreate = (booking: CreateBookingData) => {
+        const formatDate = (date: string) => {
+            const [year, month, day] = date.split("-");
+            return `${day}.${month}.${year}`;
+        };
+
+        setData((prev) => [
+            ...prev,
+            {
+                id: Math.max(0, ...prev.map((entry) => entry.id)) + 1,
+                phone: booking.phone,
+                birthDate: formatDate(booking.birthDate),
+                bookingDate: formatDate(booking.bookingDate),
+                bookingTime: booking.bookingTime,
+            },
+        ]);
+    };
 
     const tableHelper = useTable({
         features,
@@ -138,40 +168,42 @@ export default function TanstackTable() {
 
     return (
         <>
-            <Input
-                type="text"
-                placeholder="Поиск по номеру телефона..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-1/2 mr-2"
-            />
+            <section className="flex flex-col gap-2 w-1/2">
+                <CreateBookingDialog onCreate={handleCreate} />
 
-            <Input
-                type="date"
-                placeholder="Фильтрация по дате записи..."
-                value={bookingDateFilter}
-                className="w-1/2"
-                onChange={(e) => {
-                    const value = e.target.value;
+                <Input
+                    type="text"
+                    placeholder="Поиск по номеру телефона..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
 
-                    setBookingDateFilter(value);
+                <Input
+                    type="date"
+                    placeholder="Фильтрация по дате записи..."
+                    value={bookingDateFilter}
+                    onChange={(e) => {
+                        const value = e.target.value;
 
-                    if (!value) {
-                        setColumnFilters([]);
-                        return;
-                    }
+                        setBookingDateFilter(value);
 
-                    const [year, month, day] = value.split("-").map(Number);
-                    const date = new Date(year, month - 1, day);
+                        if (!value) {
+                            setColumnFilters([]);
+                            return;
+                        }
 
-                    setColumnFilters([
-                        {
-                            id: "bookingDate",
-                            value: [date, date],
-                        },
-                    ]);
-                }}
-            />
+                        const [year, month, day] = value.split("-").map(Number);
+                        const date = new Date(year, month - 1, day);
+
+                        setColumnFilters([
+                            {
+                                id: "bookingDate",
+                                value: [date, date],
+                            },
+                        ]);
+                    }}
+                />
+            </section>
 
             <table.Table className="w-1/2">
                 <table.TableHeader>
