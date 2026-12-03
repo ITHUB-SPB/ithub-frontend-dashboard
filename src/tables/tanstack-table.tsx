@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { ArrowUpDown, Pencil, Trash2 } from "lucide-react";
 
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { toast } from "#/components/ui/toast";
-import * as table from "../components/ui/table";
-import CreateBookingDialog from "#/components/create-booking-dialog";
-import EditBookingDialog from "#/components/edit-booking-dialog";
-import DeleteBookingDialog from "#/components/delete-booking-dialog";
-import { type CreateBookingData } from "#/schema";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
+import * as table from "@/components/ui/table";
+
+import CreateBookingDialog from "@/components/create-booking-dialog";
+import EditBookingDialog from "@/components/edit-booking-dialog";
+import DeleteBookingDialog from "@/components/delete-booking-dialog";
+import { type CreateBookingData } from "@/schema";
 
 import {
     tableFeatures,
@@ -82,11 +83,6 @@ const features = tableFeatures({
 
 const columnHelper = createColumnHelper<typeof features, Entry>();
 
-// interface DataTableProps<TData extends RowData> {
-//     columns: ColumnDef<typeof features, TData>[]
-//     data: TData[]
-// }
-
 export default function TanstackTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [search, setSearch] = useState("");
@@ -104,12 +100,12 @@ export default function TanstackTable() {
                         column.toggleSorting(column.getIsSorted() === "asc")
                     }
                 >
-                    Phone
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                    <ArrowUpDown /> Phone
                 </Button>
             ),
         }),
         columnHelper.accessor("birthDate", { header: "Birth Date" }),
+
         columnHelper.accessor(
             (entry) => {
                 const [day, month, year] = entry.bookingDate
@@ -127,13 +123,13 @@ export default function TanstackTable() {
                             column.toggleSorting(column.getIsSorted() === "asc")
                         }
                     >
-                        Booking Date
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                        <ArrowUpDown /> Booking Date
                     </Button>
                 ),
                 cell: ({ row }) => row.original.bookingDate,
             },
         ),
+
         columnHelper.accessor("bookingTime", {
             header: "Booking Time",
         }),
