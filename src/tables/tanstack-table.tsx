@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ArrowUpDown } from "lucide-react";
+import { ArrowUpDown, Pencil, Trash2 } from "lucide-react";
 
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import * as table from "../components/ui/table";
 import CreateBookingDialog from "#/components/create-booking-dialog";
+import EditBookingDialog from "#/components/edit-booking-dialog";
 import { type CreateBookingData } from "#/schema";
 
 import {
@@ -84,53 +85,96 @@ const columnHelper = createColumnHelper<typeof features, Entry>();
 //     data: TData[]
 // }
 
-const columns = columnHelper.columns([
-    columnHelper.accessor("phone", {
-        header: ({ column }) => (
-            <Button
-                onClick={() =>
-                    column.toggleSorting(column.getIsSorted() === "asc")
-                }
-            >
-                Phone
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-            </Button>
-        ),
-    }),
-    columnHelper.accessor("birthDate", { header: "Birth Date" }),
-    columnHelper.accessor(
-        (entry) => {
-            const [day, month, year] = entry.bookingDate.split(".").map(Number);
-            return new Date(year, month - 1, day);
-        },
-        {
-            id: "bookingDate",
-            sortFn: "datetime",
-            filterFn: "inDateRange",
-            header: ({ column }) => (
-                <Button
-                    onClick={() =>
-                        column.toggleSorting(column.getIsSorted() === "asc")
-                    }
-                >
-                    Booking Date
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                </Button>
-            ),
-            cell: ({ row }) => row.original.bookingDate,
-        },
-    ),
-    columnHelper.accessor("bookingTime", {
-        header: "Booking Time",
-    }),
-]);
-
 export default function TanstackTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [search, setSearch] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [bookingDateFilter, setBookingDateFilter] = useState("");
     const [data, setData] = useState<Entry[]>(initialData);
+    const [editingBooking, setEditingBooking] = useState<Entry | null>(null);
+
+    const columns = columnHelper.columns([
+        columnHelper.accessor("phone", {
+            header: ({ column }) => (
+                <Button
+                    onClick={() =>
+                        column.toggleSorting(column.getIsSorted() === "asc")
+                    }
+                >
+                    Phone
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+            ),
+        }),
+        columnHelper.accessor("birthDate", { header: "Birth Date" }),
+        columnHelper.accessor(
+            (entry) => {
+                const [day, month, year] = entry.bookingDate
+                    .split(".")
+                    .map(Number);
+                return new Date(year, month - 1, day);
+            },
+            {
+                id: "bookingDate",
+                sortFn: "datetime",
+                filterFn: "inDateRange",
+                header: ({ column }) => (
+                    <Button
+                        onClick={() =>
+                            column.toggleSorting(column.getIsSorted() === "asc")
+                        }
+                    >
+                        Booking Date
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                ),
+                cell: ({ row }) => row.original.bookingDate,
+            },
+        ),
+        columnHelper.accessor("bookingTime", {
+            header: "Booking Time",
+        }),
+
+        columnHelper.display({
+            id: "actions",
+            header: "Actions",
+            cell: ({ row }) => (
+                <div className="flex items-center gap-2">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setEditingBooking(row.original)}
+                        aria-label="Редактировать запись"
+                    >
+                        <Pencil className="h-4 w-4" />
+                    </Button>
+
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                            const booking = row.original;
+
+                            if (
+                                window.confirm(
+                                    `Удалить запись ${booking.phone}?`,
+                                )
+                            ) {
+                                setData((prev) =>
+                                    prev.filter(
+                                        (entry) => entry.id !== booking.id,
+                                    ),
+                                );
+                            }
+                        }}
+                        aria-label="Удалить запись"
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
+                </div>
+            ),
+        }),
+    ]);
 
     const filteredData = data.filter((entry) =>
         entry.phone.toLowerCase().includes(search.toLowerCase()),
@@ -154,6 +198,29 @@ export default function TanstackTable() {
         ]);
     };
 
+    const formatDate = (date: string) => {
+        const [year, month, day] = date.split("-");
+        return `${day}.${month}.${year}`;
+    };
+
+    const handleEdit = (booking: CreateBookingData) => {
+        if (!editingBooking) return;
+
+        setData((prev) =>
+            prev.map((entry) =>
+                entry.id === editingBooking.id
+                    ? {
+                          ...entry,
+                          phone: booking.phone,
+                          birthDate: formatDate(booking.birthDate),
+                          bookingDate: formatDate(booking.bookingDate),
+                          bookingTime: booking.bookingTime,
+                      }
+                    : entry,
+            ),
+        );
+    };
+
     const tableHelper = useTable({
         features,
         data: filteredData,
@@ -168,6 +235,15 @@ export default function TanstackTable() {
 
     return (
         <>
+            {editingBooking && (
+                <EditBookingDialog
+                    key={editingBooking.id}
+                    booking={editingBooking}
+                    onSave={handleEdit}
+                    onClose={() => setEditingBooking(null)}
+                />
+            )}
+
             <section className="flex flex-col gap-2 w-1/2">
                 <CreateBookingDialog onCreate={handleCreate} />
 
