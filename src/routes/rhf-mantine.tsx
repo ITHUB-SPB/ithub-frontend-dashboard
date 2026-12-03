@@ -1,37 +1,67 @@
+import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
+import { Button, Group, MantineProvider, Modal, Stack, Text } from '@mantine/core'
+import { Notifications, notifications } from '@mantine/notifications'
+import { Plus } from 'lucide-react'
+import HookForm from '#/forms/hook-form'
+import MantineTable from '#/tables/mantine-table'
+import BookingHeader from '#/components/booking-header'
+import { useBookingStore } from '#/store'
+import type { Booking, BookingValues } from '#/schema'
 
-import { MantineProvider, Modal, Stack, Button, Group } from '@mantine/core';
-import { Notifications } from '@mantine/notifications'
-import { useDisclosure } from '@mantine/hooks';
+export const Route = createFileRoute('/rhf-mantine')({ component: MantinePage })
 
-import '@mantine/core/styles.css';
-import '@mantine/dates/styles.css';
-import '@mantine/notifications/styles.css';
+function MantinePage() {
+  const { bookings, addBooking, updateBooking, deleteBooking } = useBookingStore()
+  const [opened, setOpened] = useState(false)
+  const [editing, setEditing] = useState<Booking | null>(null)
+  const [deleting, setDeleting] = useState<Booking | null>(null)
 
-import HookForm from '#/forms/hook-form';
-import MantineTable from '#/tables/mantine-table';
+  function openForm(booking: Booking | null = null) {
+    setEditing(booking)
+    setOpened(true)
+  }
 
-export const Route = createFileRoute('/rhf-mantine')({ component: Home })
+  function saveBooking(values: BookingValues) {
+    if (editing) updateBooking(editing.id, values)
+    else addBooking(values)
+    setOpened(false)
+    notifications.show({
+      title: editing ? 'Изменения сохранены' : 'Запись добавлена',
+      message: `${values.lastName} ${values.firstName} — ${editing ? 'данные обновлены' : 'пациент записан на приём'}.`,
+      color: 'teal',
+    })
+  }
 
-
-function Home() {
-  const [opened, { open, close }] = useDisclosure()
+  function confirmDelete() {
+    if (!deleting) return
+    deleteBooking(deleting.id)
+    notifications.show({ title: 'Запись удалена', message: `${deleting.lastName} ${deleting.firstName} — запись удалена из списка.`, color: 'teal' })
+    setDeleting(null)
+  }
 
   return (
-    <MantineProvider>
-      <Notifications />
-      <Stack p="lg" gap="lg">
-        <Group justify='space-between'>
-          <h1 className="text-4xl mb-4 font-bold">React Hook Form</h1>
-          <Button onClick={open}>Добавить клиента</Button>
-        </Group>
-
-        <MantineTable />
-
-        <Modal title="Новый клиент" opened={opened} onClose={close}>
-          <HookForm />
-        </Modal>
-      </Stack>
-    </MantineProvider >
+    <MantineProvider theme={{ primaryColor: 'teal', defaultRadius: 'md', fontFamily: 'Inter, Arial, sans-serif' }}>
+      <Notifications position="top-right" autoClose={3500} />
+      <BookingHeader count={bookings.length}>
+        <Button leftSection={<Plus size={18} />} onClick={() => openForm()}>Добавить запись</Button>
+      </BookingHeader>
+      <section className="table-panel" aria-label="Список записей на приём">
+        <div className="table-panel-heading"><h2>Все записи</h2><span>Пациенты клиники</span></div>
+        <MantineTable bookings={bookings} onEdit={openForm} onDelete={setDeleting} />
+      </section>
+      <Modal opened={opened} onClose={() => setOpened(false)} title={editing ? 'Редактирование записи' : 'Новая запись на приём'} size={760}>
+        {opened && <HookForm initialValues={editing ?? undefined} onSubmit={saveBooking} onCancel={() => setOpened(false)} />}
+      </Modal>
+      <Modal opened={Boolean(deleting)} onClose={() => setDeleting(null)} title="Удалить запись?" size="sm" centered>
+        <Stack>
+          <Text size="sm">Запись пациента {deleting?.lastName} {deleting?.firstName} будет удалена из списка.</Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setDeleting(null)}>Отмена</Button>
+            <Button color="red" onClick={confirmDelete}>Удалить</Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </MantineProvider>
   )
 }

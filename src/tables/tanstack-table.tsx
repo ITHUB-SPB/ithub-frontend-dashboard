@@ -12,8 +12,6 @@ import {
     sortFn_alphanumeric,
     createColumnHelper,
     useTable,
-    type ColumnDef,
-    type RowData,
     type SortingState,
 } from "@tanstack/react-table"
 

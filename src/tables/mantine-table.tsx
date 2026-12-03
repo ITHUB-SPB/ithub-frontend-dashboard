@@ -1,82 +1,58 @@
-import { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { DevTool } from '@hookform/devtools'
+import { ActionIcon, Group, Table, Text, Tooltip } from '@mantine/core'
+import { Pencil, Trash2 } from 'lucide-react'
+import { formatDate, type Booking } from '#/schema'
 
-import { Popover, Alert, Stack, MaskInput, TextInput, NumberInput, Checkbox, Button, Group, Radio, Table, ActionIcon } from '@mantine/core';
-import { DateInput } from '@mantine/dates'
-import { notifications } from '@mantine/notifications'
-
-import classes from '../styles/mantine.module.css'
-
-import '@mantine/core/styles.css';
-import '@mantine/dates/styles.css';
-
-const data = [
-    ['+79990001111', '2022-12-05', '2026-11-14', '12:15'],
-    ['+79990001112', '2022-12-05', '2026-11-14', '12:15'],
-    ['+79990001113', '2022-12-05', '2026-11-14', '12:15']
-]
-
-type ActionBarProps = {
-    onEditClick: () => void;
-    isEditing: boolean;
+type MantineTableProps = {
+  bookings: Booking[]
+  onEdit: (booking: Booking) => void
+  onDelete: (booking: Booking) => void
 }
 
-function ActionBar({ isEditing, onEditClick }: ActionBarProps) {
-    return (
-        <Group gap="sm">
-
-            {isEditing ? (
-                <Group>
-                    <ActionIcon onClick={onEditClick}>✔️</ActionIcon>
-                    <ActionIcon onClick={onEditClick}>🚫</ActionIcon>
+export default function MantineTable({ bookings, onEdit, onDelete }: MantineTableProps) {
+  return (
+    <Table.ScrollContainer minWidth={1900}>
+      <Table highlightOnHover verticalSpacing="md" horizontalSpacing="md">
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Пациент</Table.Th>
+            <Table.Th>Контакты</Table.Th>
+            <Table.Th>Дата рождения</Table.Th>
+            <Table.Th>Адрес</Table.Th>
+            <Table.Th>Страховка</Table.Th>
+            <Table.Th>Клиника</Table.Th>
+            <Table.Th>Терапевт</Table.Th>
+            <Table.Th>Дата приёма</Table.Th>
+            <Table.Th>Время</Table.Th>
+            <Table.Th>Оплата</Table.Th>
+            <Table.Th>Согласие / SMS</Table.Th>
+            <Table.Th>Действия</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {bookings.map((booking) => (
+            <Table.Tr key={booking.id}>
+              <Table.Td><Text size="sm" fw={500}>{booking.lastName} {booking.firstName}</Text></Table.Td>
+              <Table.Td><Text size="sm">{booking.phone}</Text><Text size="xs" c="dimmed">{booking.email}</Text></Table.Td>
+              <Table.Td>{formatDate(booking.birthDate)}</Table.Td>
+              <Table.Td><Text size="sm">{booking.address}</Text><Text size="xs" c="dimmed">{[booking.zipCode, booking.city, booking.country].filter(Boolean).join(', ')}</Text></Table.Td>
+              <Table.Td><Text size="sm">{booking.policyNumber || '—'}</Text><Text size="xs" c="dimmed">{booking.insuranceCompany || '—'}</Text></Table.Td>
+              <Table.Td>{booking.clinic}</Table.Td>
+              <Table.Td>{booking.therapist}</Table.Td>
+              <Table.Td>{formatDate(booking.bookingDate)}</Table.Td>
+              <Table.Td>{booking.bookingTime}</Table.Td>
+              <Table.Td>{booking.paymentType === 'cash' ? 'Наличные' : 'Карта'}</Table.Td>
+              <Table.Td>{booking.agreement ? 'Да' : 'Нет'} / {booking.reminder ? 'Да' : 'Нет'}</Table.Td>
+              <Table.Td>
+                <Group gap="xs" wrap="nowrap">
+                  <Tooltip label="Редактировать"><ActionIcon variant="subtle" aria-label={`Редактировать: ${booking.lastName} ${booking.firstName}`} onClick={() => onEdit(booking)}><Pencil size={17} /></ActionIcon></Tooltip>
+                  <Tooltip label="Удалить"><ActionIcon variant="subtle" color="red" aria-label={`Удалить: ${booking.lastName} ${booking.firstName}`} onClick={() => onDelete(booking)}><Trash2 size={17} /></ActionIcon></Tooltip>
                 </Group>
-            ) : <ActionIcon onClick={onEditClick}>🖊</ActionIcon>}
-
-            <Popover width={320}>
-                <Popover.Target>
-                    <ActionIcon>X</ActionIcon>
-                </Popover.Target>
-                <Popover.Dropdown>
-                    <Alert color="pink" title="Удаление клиента">
-                        <Stack>
-                            Подтвердите операцию
-                            <Button
-                                variant='outline'
-                                onClick={() => notifications.show({
-                                    title: "Удалено",
-                                    message: "Успешно",
-                                    autoClose: 2000
-                                })}
-                            >Да, удалить</Button>
-                        </Stack>
-                    </Alert>
-                </Popover.Dropdown>
-            </Popover>
-
-        </Group>
-    )
-}
-
-export default function MantineTable() {
-    const [tableData, setTableData] = useState(data)
-    const [editRowId, setEditRowId] = useState<null | number>(null)
-
-    return (
-        <Table striped highlightOnHover withTableBorder data={{
-            head: ['Phone', 'Birth Date', 'Booking Date', 'Booking Time', ''],
-            body: tableData.map((item, ix) => [
-                <MaskInput
-                    classNames={{ input: classes.cell }}
-                    mask="\+7 (999) 999-99-99"
-                    value={item[0]}
-                    readOnly={editRowId !== ix}
-                />,
-                <DateInput value={item[1]} classNames={{ input: classes.cell }} readOnly={editRowId !== ix} />,
-
-                <ActionBar isEditing={editRowId === ix} onEditClick={() => setEditRowId(ix)} />
-            ])
-        }} />
-    )
+              </Table.Td>
+            </Table.Tr>
+          ))}
+          {bookings.length === 0 && <Table.Tr><Table.Td colSpan={12}><Text ta="center" c="dimmed" py="xl">Записей пока нет. Добавьте первую запись на приём.</Text></Table.Td></Table.Tr>}
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
+  )
 }

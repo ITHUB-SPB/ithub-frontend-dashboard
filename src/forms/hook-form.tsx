@@ -1,166 +1,65 @@
-import * as z from 'zod'
-
-import { useForm, Controller } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { DevTool } from '@hookform/devtools'
+import { Button, Checkbox, Divider, Group, Select, SimpleGrid, Stack, TextInput } from '@mantine/core'
+import { clinics, createBookingSchema, emptyBooking, paymentOptions, therapists, type BookingValues } from '#/schema'
 
-import { Stack, TextInput, NumberInput, Checkbox, Button, Group, Radio } from '@mantine/core';
-import { DatePicker } from '@mantine/dates'
-import '@mantine/core/styles.css';
-import '@mantine/dates/styles.css';
+type HookFormProps = {
+  initialValues?: BookingValues
+  onSubmit: (values: BookingValues) => void
+  onCancel: () => void
+}
 
-import { useFormStore } from '#/store';
-import { createBookingSchema, createBookingStepFirstSchema, createBookingStepSecondSchema } from '#/schema';
-import classes from '../styles/mantine.module.css'
+export default function HookForm({ initialValues, onSubmit, onCancel }: HookFormProps) {
+  const { register, control, handleSubmit, formState: { errors } } = useForm<BookingValues>({
+    resolver: zodResolver(createBookingSchema),
+    defaultValues: initialValues ?? emptyBooking,
+  })
 
-
-const steps = [
-    createBookingStepFirstSchema.keyof().options,
-    createBookingStepSecondSchema.keyof().options
-]
-
-type FormValuesInitial = z.input<typeof createBookingSchema>
-type FormValuesFinal = z.output<typeof createBookingSchema>
-
-// type FormValues = {
-//   phone: string;
-//   agreement: boolean;
-// }
-
-export default function HookForm() {
-    const bookingDate = useFormStore(store => store.bookingDate)
-    const setBookingDate = useFormStore(store => store.setBookingDate)
-
-    const bookingTime = useFormStore(store => store.bookingTime)
-    const setBookingTime = useFormStore(store => store.setBookingTime)
-
-    const currentStep = useFormStore(store => store.currentStep)
-    const setCurrentStep = useFormStore(store => store.setCurrentStep)
-
-    const { register, control, setValue, formState, handleSubmit, trigger } = useForm<FormValuesInitial, unknown, FormValuesFinal>({
-        resolver: zodResolver(createBookingSchema),
-        defaultValues: {
-            agreement: true,
-            bookingDate
-        }
-    })
-
-    return (
-        <>
-            <form
-                style={{ maxWidth: 420 }}
-                onSubmit={async (event) => {
-                    event.preventDefault()
-                    console.log(event)
-
-                    if (currentStep < 4) {
-                        if (await trigger(steps[currentStep], { shouldFocus: true })) {
-                            setCurrentStep(currentStep + 1)
-                        }
-                    } else {
-                        handleSubmit(event => { console.log(event) })
-                    }
-                }}
-            >
-                <Stack gap="md">
-                    {currentStep === 0 && (
-                        <>
-                            <TextInput
-                                label="Телефон"
-                                placeholder='+7xxxxxxxxxx'
-                                error={formState.errors.phone?.message}
-                                {...register('phone')}
-                            />
-
-                            <Group gap="sm">
-                                <Controller
-                                    name="monthOfBirth"
-                                    control={control}
-                                    render={({ field }) => (
-                                        <NumberInput
-                                            {...field}
-                                            min={1}
-                                            max={12}
-                                            placeholder="MM"
-                                            step={1}
-                                            error={formState.errors.monthOfBirth?.message}
-                                        />
-                                    )}
-                                />
-
-                                <Controller
-                                    name="yearOfBirth"
-                                    control={control}
-                                    render={({ field }) => (
-                                        <NumberInput
-                                            {...field}
-                                            min={1900}
-                                            max={2026}
-                                            placeholder="YYYY"
-                                            step={1}
-                                            error={formState.errors.yearOfBirth?.message}
-                                        />
-                                    )}
-                                />
-                            </Group>
-
-                            <Button type="submit">Далее</Button>
-                        </>
-                    )}
-
-                    {currentStep === 1 && (
-                        <>
-                            <Controller
-                                name="bookingDate"
-                                control={control}
-                                render={({ field }) => (
-                                    <DatePicker
-                                        {...field}
-                                        fullWidth
-                                        value={bookingDate}
-                                        allowDeselect={false}
-                                        onChange={(value) => {
-                                            if (!value) return
-                                            setBookingDate(value)
-                                            setValue('bookingDate', value)
-                                        }}
-                                    />
-                                )}
-                            />
-
-                            <Controller
-                                name="bookingTime"
-                                control={control}
-                                render={({ field }) => (
-                                    <Radio.Group {...field} value={bookingTime} onChange={(value) => {
-                                        setBookingTime(value)
-                                        setValue('bookingTime', value)
-                                    }}>
-                                        <Radio.Card className={classes['time-card']} key="12:00:00" value="12:00:00">12:00</Radio.Card>
-                                        <Radio.Card className={classes['time-card']} key="12:15:00" value="12:15:00">12:15</Radio.Card>
-                                    </Radio.Group>
-                                )}
-                            />
-
-                        </>
-                    )}
-
-                    {currentStep === 2 && (
-                        <>
-                            <Checkbox
-                                label="Согласен получать рассылки"
-                                {...register('agreement')}
-                            />
-
-                            <Button type="submit" fullWidth>
-                                Отправить
-                            </Button>
-                        </>
-                    )}
-
-                </Stack>
-            </form>
-            {/* <DevTool control={control} /> */}
-        </>
-    )
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <Stack gap="lg">
+        <Divider label="Личные данные" labelPosition="left" />
+        <SimpleGrid cols={2}>
+          <TextInput label="Имя" withAsterisk error={errors.firstName?.message} {...register('firstName')} />
+          <TextInput label="Фамилия" withAsterisk error={errors.lastName?.message} {...register('lastName')} />
+          <TextInput label="Email" type="email" placeholder="name@example.com" withAsterisk error={errors.email?.message} {...register('email')} />
+          <TextInput label="Телефон" type="tel" placeholder="+79991234567" withAsterisk error={errors.phone?.message} {...register('phone')} />
+          <TextInput label="Дата рождения" type="date" withAsterisk error={errors.birthDate?.message} {...register('birthDate')} />
+        </SimpleGrid>
+        <Divider label="Адрес и страховка" labelPosition="left" />
+        <SimpleGrid cols={2}>
+          <TextInput label="Адрес" placeholder="Улица, дом, квартира" withAsterisk error={errors.address?.message} {...register('address')} />
+          <TextInput label="Почтовый индекс" inputMode="numeric" placeholder="191011" withAsterisk error={errors.zipCode?.message} {...register('zipCode')} />
+          <TextInput label="Город" error={errors.city?.message} {...register('city')} />
+          <TextInput label="Страна" error={errors.country?.message} {...register('country')} />
+          <TextInput label="Номер полиса" description="Необязательно" error={errors.policyNumber?.message} {...register('policyNumber')} />
+          <TextInput label="Страховая компания" description="Необязательно" error={errors.insuranceCompany?.message} {...register('insuranceCompany')} />
+        </SimpleGrid>
+        <Divider label="Детали приёма" labelPosition="left" />
+        <SimpleGrid cols={2}>
+          <Controller name="clinic" control={control} render={({ field }) => (
+            <Select {...field} onChange={(value) => field.onChange(value ?? '')} label="Клиника" placeholder="Выберите клинику" data={clinics} withAsterisk error={errors.clinic?.message} />
+          )} />
+          <Controller name="therapist" control={control} render={({ field }) => (
+            <Select {...field} onChange={(value) => field.onChange(value ?? '')} label="Терапевт" placeholder="Выберите терапевта" data={therapists} withAsterisk error={errors.therapist?.message} />
+          )} />
+          <TextInput label="Дата приёма" type="date" withAsterisk error={errors.bookingDate?.message} {...register('bookingDate')} />
+          <TextInput label="Время приёма" type="time" withAsterisk error={errors.bookingTime?.message} {...register('bookingTime')} />
+          <Controller name="paymentType" control={control} render={({ field }) => (
+            <Select {...field} onChange={(value) => field.onChange(value ?? '')} label="Способ оплаты" data={paymentOptions} withAsterisk error={errors.paymentType?.message} />
+          )} />
+        </SimpleGrid>
+        <Controller name="agreement" control={control} render={({ field: { value, onChange, ...field } }) => (
+          <Checkbox {...field} checked={value} onChange={(event) => onChange(event.currentTarget.checked)} label="Пациент согласен с условиями записи" error={errors.agreement?.message} />
+        )} />
+        <Controller name="reminder" control={control} render={({ field: { value, onChange, ...field } }) => (
+          <Checkbox {...field} checked={value} onChange={(event) => onChange(event.currentTarget.checked)} label="Напомнить по SMS за 24 часа до приёма" />
+        )} />
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onCancel}>Отмена</Button>
+          <Button type="submit">{initialValues ? 'Сохранить изменения' : 'Добавить запись'}</Button>
+        </Group>
+      </Stack>
+    </form>
+  )
 }

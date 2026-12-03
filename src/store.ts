@@ -1,30 +1,143 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { clinics, emptyBooking, therapists, type Booking, type BookingValues } from './schema'
 
-type FormStore = {
-    currentStep: number;
-    agreement: boolean;
-    bookingDate: string;
-    phone?: string;
-    monthOfBirth?: number;
-    yearOfBirth?: number;
-    bookingTime?: string;
-    setBookingDate: (value: string) => void;
-    setBookingTime: (value: string) => void;
-    setCurrentStep: (value: number) => void;
+const initialBookings: Booking[] = [
+  {
+    ...emptyBooking,
+    id: '1',
+    firstName: 'Мария',
+    lastName: 'Иванова',
+    email: 'm.ivanova@example.com',
+    phone: '+79990001111',
+    birthDate: '2022-12-05',
+    address: 'Невский проспект, 34',
+    zipCode: '191011',
+    city: 'Санкт-Петербург',
+    country: 'Россия',
+    clinic: clinics[0],
+    therapist: therapists[0],
+    bookingDate: '2026-11-13',
+    bookingTime: '10:15',
+    paymentType: 'cash',
+    agreement: true,
+    reminder: true,
+  },
+  {
+    ...emptyBooking,
+    id: '2',
+    firstName: 'Алексей',
+    lastName: 'Петров',
+    email: 'a.petrov@example.com',
+    phone: '+79990001112',
+    birthDate: '2024-02-05',
+    address: 'Большой проспект, 18',
+    zipCode: '197101',
+    city: 'Санкт-Петербург',
+    country: 'Россия',
+    policyNumber: '1234567890123456',
+    insuranceCompany: 'СОГАЗ',
+    clinic: clinics[1],
+    therapist: therapists[1],
+    bookingDate: '2026-11-14',
+    bookingTime: '06:20',
+    paymentType: 'cash',
+    agreement: true,
+  },
+  {
+    ...emptyBooking,
+    id: '3',
+    firstName: 'Екатерина',
+    lastName: 'Смирнова',
+    email: 'e.smirnova@example.com',
+    phone: '+79990001113',
+    birthDate: '2000-07-08',
+    address: 'Московский проспект, 112',
+    zipCode: '196084',
+    city: 'Санкт-Петербург',
+    country: 'Россия',
+    clinic: clinics[2],
+    therapist: therapists[2],
+    bookingDate: '2026-11-14',
+    bookingTime: '14:00',
+    agreement: true,
+    reminder: true,
+  },
+  {
+    ...emptyBooking,
+    id: '4',
+    firstName: 'Иван',
+    lastName: 'Кузнецов',
+    email: 'i.kuznetsov@example.com',
+    phone: '+79112223344',
+    birthDate: '1997-03-21',
+    address: 'Литейный проспект, 12',
+    zipCode: '191028',
+    city: 'Санкт-Петербург',
+    country: 'Россия',
+    clinic: clinics[0],
+    therapist: therapists[1],
+    bookingDate: '2026-12-04',
+    bookingTime: '09:30',
+    agreement: true,
+  },
+  {
+    ...emptyBooking,
+    id: '5',
+    firstName: 'Ольга',
+    lastName: 'Соколова',
+    email: 'o.sokolova@example.com',
+    phone: '+79115556677',
+    birthDate: '1989-09-10',
+    address: 'Каменноостровский проспект, 27',
+    zipCode: '197101',
+    city: 'Санкт-Петербург',
+    country: 'Россия',
+    policyNumber: '9876543210987654',
+    insuranceCompany: 'РЕСО-Мед',
+    clinic: clinics[1],
+    therapist: therapists[0],
+    bookingDate: '2026-12-04',
+    bookingTime: '12:00',
+    agreement: true,
+    reminder: true,
+  },
+  {
+    ...emptyBooking,
+    id: '6',
+    firstName: 'Андрей',
+    lastName: 'Морозов',
+    email: 'a.morozov@example.com',
+    phone: '+79118889900',
+    birthDate: '1994-01-17',
+    address: 'Варшавская улица, 9',
+    zipCode: '196128',
+    city: 'Санкт-Петербург',
+    country: 'Россия',
+    clinic: clinics[2],
+    therapist: therapists[2],
+    bookingDate: '2026-12-05',
+    bookingTime: '15:45',
+    paymentType: 'cash',
+    agreement: true,
+  },
+]
+
+type BookingStore = {
+  bookings: Booking[]
+  addBooking: (values: BookingValues) => void
+  updateBooking: (id: string, values: BookingValues) => void
+  deleteBooking: (id: string) => void
 }
 
-export const useFormStore = create<FormStore>()(
-    persist(
-        (set, get) => ({
-            agreement: true,
-            bookingDate: new Date().toISOString().split('T')[0],
-            currentStep: 0,
-
-            setBookingDate: (newDate: string) => set({ bookingDate: newDate }),
-            setBookingTime: (newTime: string) => set({ bookingTime: newTime }),
-            setCurrentStep: (newStep: number) => set({ currentStep: newStep })
-        }),
-        { name: 'booking_form' }
-    )
-)
+export const useBookingStore = create<BookingStore>((set) => ({
+  bookings: initialBookings,
+  addBooking: (values) => set((state) => ({
+    bookings: [...state.bookings, { ...values, id: crypto.randomUUID() }],
+  })),
+  updateBooking: (id, values) => set((state) => ({
+    bookings: state.bookings.map((booking) => booking.id === id ? { ...values, id } : booking),
+  })),
+  deleteBooking: (id) => set((state) => ({
+    bookings: state.bookings.filter((booking) => booking.id !== id),
+  })),
+}))
