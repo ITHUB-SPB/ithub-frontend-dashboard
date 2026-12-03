@@ -5,6 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import {
+    FieldGroup,
+    Field,
+    FieldLabel,
+    FieldDescription,
+} from "@/components/ui/field";
+
+import {
     Dialog,
     DialogContent,
     DialogDescription,
@@ -53,6 +60,7 @@ export default function CreateBookingDialog({
                         ]),
                     ),
                 );
+
                 return;
             }
 
@@ -113,13 +121,13 @@ export default function CreateBookingDialog({
                 </DialogHeader>
 
                 {step === 0 ? (
-                    <div className="flex flex-col gap-4">
+                    <FieldGroup>
                         <form.Field name="phone">
                             {(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <label htmlFor={field.name}>
+                                <Field data-invalid={!!errors.phone}>
+                                    <FieldLabel htmlFor={field.name}>
                                         Номер телефона
-                                    </label>
+                                    </FieldLabel>
 
                                     <Input
                                         id={field.name}
@@ -136,20 +144,20 @@ export default function CreateBookingDialog({
                                     />
 
                                     {errors.phone && (
-                                        <p className="text-sm text-destructive">
+                                        <FieldDescription>
                                             {errors.phone}
-                                        </p>
+                                        </FieldDescription>
                                     )}
-                                </div>
+                                </Field>
                             )}
                         </form.Field>
 
                         <form.Field name="birthDate">
                             {(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <label htmlFor={field.name}>
+                                <Field data-invalid={!!errors.birthDate}>
+                                    <FieldLabel htmlFor={field.name}>
                                         Дата рождения
-                                    </label>
+                                    </FieldLabel>
 
                                     <Input
                                         id={field.name}
@@ -166,22 +174,22 @@ export default function CreateBookingDialog({
                                     />
 
                                     {errors.birthDate && (
-                                        <p className="text-sm text-destructive">
+                                        <FieldDescription>
                                             {errors.birthDate}
-                                        </p>
+                                        </FieldDescription>
                                     )}
-                                </div>
+                                </Field>
                             )}
                         </form.Field>
-                    </div>
+                    </FieldGroup>
                 ) : (
-                    <div className="flex flex-col gap-4">
+                    <FieldGroup>
                         <form.Field name="bookingDate">
                             {(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <label htmlFor={field.name}>
+                                <Field data-invalid={!!errors.bookingDate}>
+                                    <FieldLabel htmlFor={field.name}>
                                         Дата бронирования
-                                    </label>
+                                    </FieldLabel>
 
                                     <Input
                                         id={field.name}
@@ -198,20 +206,20 @@ export default function CreateBookingDialog({
                                     />
 
                                     {errors.bookingDate && (
-                                        <p className="text-sm text-destructive">
+                                        <FieldDescription>
                                             {errors.bookingDate}
-                                        </p>
+                                        </FieldDescription>
                                     )}
-                                </div>
+                                </Field>
                             )}
                         </form.Field>
 
                         <form.Field name="bookingTime">
                             {(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <label htmlFor={field.name}>
+                                <Field data-invalid={!!errors.bookingTime}>
+                                    <FieldLabel htmlFor={field.name}>
                                         Время бронирования
-                                    </label>
+                                    </FieldLabel>
 
                                     <Input
                                         id={field.name}
@@ -228,14 +236,14 @@ export default function CreateBookingDialog({
                                     />
 
                                     {errors.bookingTime && (
-                                        <p className="text-sm text-destructive">
+                                        <FieldDescription>
                                             {errors.bookingTime}
-                                        </p>
+                                        </FieldDescription>
                                     )}
-                                </div>
+                                </Field>
                             )}
                         </form.Field>
-                    </div>
+                    </FieldGroup>
                 )}
 
                 <DialogFooter>
