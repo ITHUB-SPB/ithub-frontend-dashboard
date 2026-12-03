@@ -6,6 +6,7 @@ import { Input } from "../components/ui/input";
 import * as table from "../components/ui/table";
 import CreateBookingDialog from "#/components/create-booking-dialog";
 import EditBookingDialog from "#/components/edit-booking-dialog";
+import DeleteBookingDialog from "#/components/delete-booking-dialog";
 import { type CreateBookingData } from "#/schema";
 
 import {
@@ -92,6 +93,7 @@ export default function TanstackTable() {
     const [bookingDateFilter, setBookingDateFilter] = useState("");
     const [data, setData] = useState<Entry[]>(initialData);
     const [editingBooking, setEditingBooking] = useState<Entry | null>(null);
+    const [deletingBooking, setDeletingBooking] = useState<Entry | null>(null);
 
     const columns = columnHelper.columns([
         columnHelper.accessor("phone", {
@@ -152,21 +154,7 @@ export default function TanstackTable() {
                     <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => {
-                            const booking = row.original;
-
-                            if (
-                                window.confirm(
-                                    `Удалить запись ${booking.phone}?`,
-                                )
-                            ) {
-                                setData((prev) =>
-                                    prev.filter(
-                                        (entry) => entry.id !== booking.id,
-                                    ),
-                                );
-                            }
-                        }}
+                        onClick={() => setDeletingBooking(row.original)}
                         aria-label="Удалить запись"
                     >
                         <Trash2 className="h-4 w-4" />
@@ -221,6 +209,16 @@ export default function TanstackTable() {
         );
     };
 
+    const handleDelete = () => {
+        if (!deletingBooking) return;
+
+        setData((prev) =>
+            prev.filter((entry) => entry.id !== deletingBooking.id),
+        );
+
+        setDeletingBooking(null);
+    };
+
     const tableHelper = useTable({
         features,
         data: filteredData,
@@ -241,6 +239,14 @@ export default function TanstackTable() {
                     booking={editingBooking}
                     onSave={handleEdit}
                     onClose={() => setEditingBooking(null)}
+                />
+            )}
+
+            {deletingBooking && (
+                <DeleteBookingDialog
+                    booking={deletingBooking}
+                    onConfirm={handleDelete}
+                    onClose={() => setDeletingBooking(null)}
                 />
             )}
 
