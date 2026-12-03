@@ -3,6 +3,7 @@ import { ArrowUpDown, Pencil, Trash2 } from "lucide-react";
 
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { toast } from "#/components/ui/toast";
 import * as table from "../components/ui/table";
 import CreateBookingDialog from "#/components/create-booking-dialog";
 import EditBookingDialog from "#/components/edit-booking-dialog";
@@ -184,6 +185,11 @@ export default function TanstackTable() {
                 bookingTime: booking.bookingTime,
             },
         ]);
+
+        toast.add({
+            title: "Запись успешно добавлена",
+            type: "success",
+        });
     };
 
     const formatDate = (date: string) => {
@@ -207,6 +213,11 @@ export default function TanstackTable() {
                     : entry,
             ),
         );
+
+        toast.add({
+            title: "Запись успешно обновлена",
+            type: "success",
+        });
     };
 
     const handleDelete = () => {
@@ -217,6 +228,11 @@ export default function TanstackTable() {
         );
 
         setDeletingBooking(null);
+
+        toast.add({
+            title: "Запись успешно удалена",
+            type: "success",
+        });
     };
 
     const tableHelper = useTable({

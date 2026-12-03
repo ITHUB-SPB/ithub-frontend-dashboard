@@ -2,6 +2,8 @@ import { HeadContent, Scripts, createRootRoute, Link } from '@tanstack/react-rou
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
+import { Toaster } from '#/components/ui/toast'
+
 import appCss from '../styles/global.css?url'
 
 export const Route = createRootRoute({
@@ -41,6 +43,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           <Link to="/tanstack-shadcn">Tanstack + Shadcn</Link>
         </nav>
         {children}
+        <Toaster />
         <TanStackDevtools
           config={{
             position: 'bottom-right',
