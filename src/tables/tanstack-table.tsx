@@ -1,118 +1,25 @@
-import { useState } from 'react';
-import { ArrowUpDown } from "lucide-react"
-
+import { useMemo, useState } from 'react'
+import { useForm } from '@tanstack/react-form'
+import { z } from 'zod'
+import { ArrowUpDown, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import * as table from '../components/ui/table'
+import { tableFeatures, createSortedRowModel, rowSortingFeature, sortFn_datetime, sortFn_alphanumeric, createColumnHelper, useTable, type SortingState } from '@tanstack/react-table'
 
-import {
-    tableFeatures,
-    createSortedRowModel,
-    rowSortingFeature,
-    sortFn_datetime,
-    sortFn_alphanumeric,
-    createColumnHelper,
-    useTable,
-    type ColumnDef,
-    type RowData,
-    type SortingState,
-} from "@tanstack/react-table"
-
-type Entry = {
-    id: number;
-    phone: string;
-    birthDate: string;
-    bookingDate: string;
-}
-
-const data: Entry[] = [
-    {
-        id: 1,
-        phone: '+79991110022',
-        birthDate: '21.06.2000',
-        bookingDate: '28.11.2026'
-    },
-    {
-        id: 2,
-        phone: '+79050000011',
-        birthDate: '11.04.2003',
-        bookingDate: '29.11.2026'
-    },
-    {
-        id: 3,
-        phone: '+79121110000',
-        birthDate: '14.01.2001',
-        bookingDate: '29.11.2026'
-    }
-]
-
-const features = tableFeatures({
-    rowSortingFeature,
-    sortedRowModel: createSortedRowModel(),
-    sortFns: { alphanumeric: sortFn_alphanumeric, datetime: sortFn_datetime }
-})
-
-const columnHelper = createColumnHelper<typeof features, Entry>()
-
-// interface DataTableProps<TData extends RowData> {
-//     columns: ColumnDef<typeof features, TData>[]
-//     data: TData[]
-// }
-
-const columns = columnHelper.columns([
-    columnHelper.accessor('phone', {
-        header: ({ column }) => (
-            <Button
-                onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            >
-                Phone
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-            </Button>
-        )
-    }),
-    columnHelper.accessor('birthDate', { header: "Birth Date" }),
-    columnHelper.accessor('bookingDate', { header: "Booking Date" })
-])
+type Entry = { id: number; phone: string; birthDate: string; bookingDate: string }
+type Values = Omit<Entry, 'id'>
+const initial: Entry[] = [{ id: 1, phone: '+79991110022', birthDate: '21.06.2000', bookingDate: '28.11.2026' }, { id: 2, phone: '+79050000011', birthDate: '11.04.2003', bookingDate: '29.11.2026' }]
+const schema = z.object({ phone: z.string().regex(/^\+7\d{10}$/, 'Формат: +7XXXXXXXXXX'), birthDate: z.string().regex(/^\d{2}\.\d{2}\.\d{4}$/, 'Формат: дд.мм.гггг'), bookingDate: z.string().regex(/^\d{2}\.\d{2}\.\d{4}$/, 'Формат: дд.мм.гггг') })
+const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns: { alphanumeric: sortFn_alphanumeric, datetime: sortFn_datetime } })
+const helper = createColumnHelper<typeof features, Entry>()
+const toDate = (value: string) => { const [day, month, year] = value.split('.').map(Number); return new Date(year, month - 1, day).getTime() }
+const fieldLabel: Record<keyof Values, string> = { phone: 'Телефон', birthDate: 'Дата рождения', bookingDate: 'Дата записи' }
 
 export default function TanstackTable() {
-    const [sorting, setSorting] = useState<SortingState>([])
-
-    const tableHelper = useTable({
-        features,
-        data,
-        columns,
-        onSortingChange: setSorting,
-        state: {
-            sorting,
-        },
-    })
-
-    return (
-        <table.Table className='w-1/2'>
-            <table.TableHeader>
-                {tableHelper.getHeaderGroups().map(headerGroup => (
-                    <table.TableRow key={headerGroup.id}>
-                        {headerGroup.headers.map(header => (
-                            <table.TableHead>
-                                {header.isPlaceholder ? null : (
-                                    <tableHelper.FlexRender header={header} />
-                                )}
-                            </table.TableHead>
-                        ))}
-                    </table.TableRow>
-                ))}
-            </table.TableHeader>
-
-            <table.TableBody>
-                {tableHelper.getRowModel().rows.map(row => (
-                    <table.TableRow key={row.id}>
-                        {row.getAllCells().map(cell => (
-                            <table.TableCell key={cell.id}>
-                                <tableHelper.FlexRender cell={cell} />
-                            </table.TableCell>
-                        ))}
-                    </table.TableRow>
-                ))}
-            </table.TableBody>
-        </table.Table>
-    )
+  const [data, setData] = useState(initial); const [sorting, setSorting] = useState<SortingState>([]); const [query, setQuery] = useState(''); const [open, setOpen] = useState(false); const [editing, setEditing] = useState<Entry | null>(null); const [notice, setNotice] = useState(''); const [errors, setErrors] = useState<Partial<Record<keyof Values, string>>>({})
+  const form = useForm<Values>({ defaultValues: { phone: '', birthDate: '', bookingDate: '' }, onSubmit: async ({ value }) => { const result = schema.safeParse(value); if (!result.success) { const next: Partial<Record<keyof Values, string>> = {}; result.error.issues.forEach(issue => next[issue.path[0] as keyof Values] = issue.message); setErrors(next); return }; setData(current => editing ? current.map(item => item.id === editing.id ? { ...item, ...result.data } : item) : [...current, { ...result.data, id: Date.now() }]); setNotice(editing ? 'Запись изменена' : 'Запись добавлена'); setOpen(false); setEditing(null); setErrors({}) } })
+  const edit = (row?: Entry) => { setEditing(row ?? null); setErrors({}); form.reset(row ? { phone: row.phone, birthDate: row.birthDate, bookingDate: row.bookingDate } : { phone: '', birthDate: '', bookingDate: '' }); setOpen(true) }
+  const columns = useMemo(() => helper.columns([helper.accessor('phone', { header: ({ column }) => <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>Телефон <ArrowUpDown /></Button> }), helper.accessor('birthDate', { header: 'Дата рождения', sortingFn: (a, b) => toDate(a.getValue('birthDate')) - toDate(b.getValue('birthDate')) }), helper.accessor('bookingDate', { header: 'Дата записи', sortingFn: (a, b) => toDate(a.getValue('bookingDate')) - toDate(b.getValue('bookingDate')) }), helper.display({ id: 'actions', header: 'Действия', cell: ({ row }) => <div className="flex gap-1"><Button size="icon-sm" variant="ghost" aria-label="Редактировать" onClick={() => edit(row.original)}><Pencil /></Button><Button size="icon-sm" variant="destructive" aria-label="Удалить" onClick={() => { if (window.confirm('Удалить запись?')) { setData(current => current.filter(item => item.id !== row.original.id)); setNotice('Запись удалена') } }}><Trash2 /></Button></div> })]), [])
+  const rows = data.filter(row => Object.values(row).some(value => String(value).toLowerCase().includes(query.toLowerCase()))); const grid = useTable({ features, data: rows, columns, onSortingChange: setSorting, state: { sorting } })
+  return <section className="mx-auto max-w-5xl space-y-4 p-6"><div className="flex items-center justify-between"><div><h1 className="text-2xl font-semibold">Записи клиентов</h1><p className="text-muted-foreground">TanStack Table + TanStack Form</p></div><Button onClick={() => edit()}><Plus />Добавить запись</Button></div>{notice && <div role="status" className="rounded-md border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</div>}<input className="h-9 w-full rounded-md border bg-background px-3" value={query} onChange={event => setQuery(event.target.value)} placeholder="Поиск по записям" /><div className="rounded-md border"><table.Table><table.TableHeader>{grid.getHeaderGroups().map(group => <table.TableRow key={group.id}>{group.headers.map(header => <table.TableHead key={header.id}>{header.isPlaceholder ? null : <grid.FlexRender header={header} />}</table.TableHead>)}</table.TableRow>)}</table.TableHeader><table.TableBody>{grid.getRowModel().rows.map(row => <table.TableRow key={row.id}>{row.getAllCells().map(cell => <table.TableCell key={cell.id}><grid.FlexRender cell={cell} /></table.TableCell>)}</table.TableRow>)}</table.TableBody></table.Table></div>{open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div role="dialog" className="w-full max-w-md rounded-lg border bg-background p-6"><h2 className="mb-4 text-lg font-semibold">{editing ? 'Редактирование записи' : 'Новая запись'}</h2><form className="space-y-4" onSubmit={event => { event.preventDefault(); void form.handleSubmit() }}>{(['phone', 'birthDate', 'bookingDate'] as const).map(name => <form.Field name={name} key={name}>{field => <label className="block space-y-1 text-sm"><span>{fieldLabel[name]}</span><input className="h-9 w-full rounded-md border bg-background px-3" value={field.state.value} onChange={event => field.handleChange(event.target.value)} placeholder={name === 'phone' ? '+7XXXXXXXXXX' : 'дд.мм.гггг'} />{errors[name] && <span className="text-xs text-destructive">{errors[name]}</span>}</label>}</form.Field>)}<div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>Отмена</Button><Button type="submit">Сохранить</Button></div></form></div></div>}</section>
 }

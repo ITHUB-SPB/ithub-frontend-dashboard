@@ -1,56 +1,9 @@
-import { Button, Space, Select, Checkbox, Radio, DatePicker, TimePicker, Form, Input, InputNumber, Steps } from 'antd'
-
-export default function AntdForm() {
-    return (
-        <Space orientation='vertical'>
-            <Steps styles={{ root: { width: "100%" } }} current={1} titlePlacement="vertical" ellipsis items={[
-                {
-                    title: 'Личные данные',
-                },
-                {
-                    title: 'Временной слот',
-                },
-                {
-                    title: 'Ваш терапевт',
-                },
-            ]} />
-
-            <Form layout='vertical' onFinish={(values) => {
-                console.log(values)
-            }}>
-                <Form.Item label="Phone" name="phone" rules={[
-                    { required: true, 'message': 'Заполните поле' }
-                ]}>
-                    <Input type="tel" />
-                </Form.Item>
-                <Form.Item label="Birth Date" name="birthDate" rules={[
-                    { required: true, 'message': 'Заполните поле' }
-                ]}>
-                    <DatePicker />
-                </Form.Item>
-                <Form.Item label="Booking Date" name="bookingDate" rules={[
-                    { required: true, 'message': 'Заполните поле' }
-                ]}>
-                    <DatePicker />
-                </Form.Item>
-                <Form.Item label="Booking Time" name="bookingTime" rules={[
-                    { required: true, 'message': 'Заполните поле' }
-                ]}>
-                    <TimePicker />
-                </Form.Item>
-                <Form.Item label="Payment Type" name="paymentType" rules={[
-                    { required: true, 'message': 'Заполните поле' }
-                ]}>
-                    <Select options={[
-                        { title: "Cash", value: 'cash' },
-                        { title: "Card", value: 'card' }
-                    ]} />
-                </Form.Item>
-
-                <Form.Item>
-                    <Button block variant='solid' type='primary' htmlType="submit">Отправить</Button>
-                </Form.Item>
-            </Form>
-        </Space>
-    )
+import { useEffect } from 'react'
+import { Button, DatePicker, Form, Input, Select, TimePicker } from 'antd'
+import dayjs from 'dayjs'
+import type { BookingRow } from '#/tables/antd-table'
+type Values = Omit<BookingRow, 'key'> & { birthDate: dayjs.Dayjs; bookingDate: dayjs.Dayjs; bookingTime: dayjs.Dayjs }
+export default function AntdForm({ initialValues, onSubmit, onCancel }: { initialValues?: BookingRow; onSubmit: (v: Omit<BookingRow, 'key'>) => void; onCancel: () => void }) {
+ const [form] = Form.useForm<Values>(); useEffect(() => form.setFieldsValue(initialValues ? { ...initialValues, birthDate: dayjs(initialValues.birthDate), bookingDate: dayjs(initialValues.bookingDate), bookingTime: dayjs(initialValues.bookingTime, 'HH:mm') } : { phone: '', birthDate: undefined, bookingDate: undefined, bookingTime: undefined, paymentType: undefined }), [form, initialValues])
+ return <Form form={form} layout="vertical" onFinish={v => onSubmit({ phone: v.phone, birthDate: v.birthDate.format('YYYY-MM-DD'), bookingDate: v.bookingDate.format('YYYY-MM-DD'), bookingTime: v.bookingTime.format('HH:mm'), paymentType: v.paymentType })}><Form.Item label="Телефон" name="phone" rules={[{ required: true, message: 'Заполните поле' }, { pattern: /^\+7\d{10}$/, message: 'Формат: +7XXXXXXXXXX' }]}><Input /></Form.Item><Form.Item label="Дата рождения" name="birthDate" rules={[{ required: true, message: 'Выберите дату' }]}><DatePicker className="w-full" format="DD.MM.YYYY" /></Form.Item><Form.Item label="Дата записи" name="bookingDate" rules={[{ required: true, message: 'Выберите дату' }]}><DatePicker className="w-full" format="DD.MM.YYYY" /></Form.Item><Form.Item label="Время" name="bookingTime" rules={[{ required: true, message: 'Выберите время' }]}><TimePicker className="w-full" format="HH:mm" /></Form.Item><Form.Item label="Оплата" name="paymentType" rules={[{ required: true, message: 'Выберите способ оплаты' }]}><Select options={[{ label: 'Наличные', value: 'cash' }, { label: 'Карта', value: 'card' }]} /></Form.Item><Button onClick={onCancel}>Отмена</Button><Button className="ml-2" type="primary" htmlType="submit">Сохранить</Button></Form>
 }
