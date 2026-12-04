@@ -1,82 +1,18 @@
-import { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { DevTool } from '@hookform/devtools'
-
-import { Popover, Alert, Stack, MaskInput, TextInput, NumberInput, Checkbox, Button, Group, Radio, Table, ActionIcon } from '@mantine/core';
-import { DateInput } from '@mantine/dates'
+import { useMemo, useState } from 'react'
+import { ActionIcon, Group, Modal, Stack, Table, TextInput, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { Pencil, Trash2 } from 'lucide-react'
 
-import classes from '../styles/mantine.module.css'
-
-import '@mantine/core/styles.css';
-import '@mantine/dates/styles.css';
-
-const data = [
-    ['+79990001111', '2022-12-05', '2026-11-14', '12:15'],
-    ['+79990001112', '2022-12-05', '2026-11-14', '12:15'],
-    ['+79990001113', '2022-12-05', '2026-11-14', '12:15']
-]
-
-type ActionBarProps = {
-    onEditClick: () => void;
-    isEditing: boolean;
-}
-
-function ActionBar({ isEditing, onEditClick }: ActionBarProps) {
-    return (
-        <Group gap="sm">
-
-            {isEditing ? (
-                <Group>
-                    <ActionIcon onClick={onEditClick}>✔️</ActionIcon>
-                    <ActionIcon onClick={onEditClick}>🚫</ActionIcon>
-                </Group>
-            ) : <ActionIcon onClick={onEditClick}>🖊</ActionIcon>}
-
-            <Popover width={320}>
-                <Popover.Target>
-                    <ActionIcon>X</ActionIcon>
-                </Popover.Target>
-                <Popover.Dropdown>
-                    <Alert color="pink" title="Удаление клиента">
-                        <Stack>
-                            Подтвердите операцию
-                            <Button
-                                variant='outline'
-                                onClick={() => notifications.show({
-                                    title: "Удалено",
-                                    message: "Успешно",
-                                    autoClose: 2000
-                                })}
-                            >Да, удалить</Button>
-                        </Stack>
-                    </Alert>
-                </Popover.Dropdown>
-            </Popover>
-
-        </Group>
-    )
-}
+import { useBookingStore, type Booking } from '#/store'
+import HookForm from '#/forms/hook-form'
 
 export default function MantineTable() {
-    const [tableData, setTableData] = useState(data)
-    const [editRowId, setEditRowId] = useState<null | number>(null)
-
-    return (
-        <Table striped highlightOnHover withTableBorder data={{
-            head: ['Phone', 'Birth Date', 'Booking Date', 'Booking Time', ''],
-            body: tableData.map((item, ix) => [
-                <MaskInput
-                    classNames={{ input: classes.cell }}
-                    mask="\+7 (999) 999-99-99"
-                    value={item[0]}
-                    readOnly={editRowId !== ix}
-                />,
-                <DateInput value={item[1]} classNames={{ input: classes.cell }} readOnly={editRowId !== ix} />,
-
-                <ActionBar isEditing={editRowId === ix} onEditClick={() => setEditRowId(ix)} />
-            ])
-        }} />
-    )
+  const { bookings, removeBooking } = useBookingStore()
+  const [query, setQuery] = useState('')
+  const [editing, setEditing] = useState<Booking | null>(null)
+  const [opened, setOpened] = useState(false)
+  const filtered = useMemo(() => bookings.filter((item) => item.phone.includes(query)), [bookings, query])
+  const remove = (item: Booking) => { if (window.confirm(`Удалить запись ${item.phone}?`)) { removeBooking(item.id); notifications.show({ title: 'Удалено', message: 'Запись удалена', color: 'green' }) } }
+  return <Stack><Group justify="space-between"><Title order={2}>Записи клиентов</Title><TextInput placeholder="Поиск по телефону" value={query} onChange={(e) => setQuery(e.currentTarget.value)} /></Group><Table striped withTableBorder><Table.Thead><Table.Tr><Table.Th>Телефон</Table.Th><Table.Th>Дата рождения</Table.Th><Table.Th>Дата записи</Table.Th><Table.Th>Время</Table.Th><Table.Th>Оплата</Table.Th><Table.Th /></Table.Tr></Table.Thead><Table.Tbody>{filtered.map((item) => <Table.Tr key={item.id}><Table.Td>{item.phone}</Table.Td><Table.Td>{new Date(item.birthDate).toLocaleDateString('ru-RU')}</Table.Td><Table.Td>{new Date(item.bookingDate).toLocaleDateString('ru-RU')}</Table.Td><Table.Td>{item.bookingTime}</Table.Td><Table.Td>{item.paymentType === 'card' ? 'Карта' : 'Наличные'}</Table.Td><Table.Td><Group gap="xs"><ActionIcon variant="subtle" aria-label="Изменить" title="Изменить" onClick={() => { setEditing(item); setOpened(true) }}><Pencil size={16} /></ActionIcon><ActionIcon color="red" variant="subtle" aria-label="Удалить" title="Удалить" onClick={() => remove(item)}><Trash2 size={16} /></ActionIcon></Group></Table.Td></Table.Tr>)}</Table.Tbody></Table><Modal opened={opened} onClose={() => setOpened(false)} title="Редактирование записи"><HookForm initialValues={editing ?? undefined} onSaved={() => { setOpened(false); setEditing(null) }} /></Modal></Stack>
 }
+

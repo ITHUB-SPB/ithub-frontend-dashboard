@@ -1,9 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Navigate } from '@tanstack/react-router'
 
-export const Route = createFileRoute('/')({
-  component: RouteComponent,
-})
+export const Route = createFileRoute('/')({ component: RouteComponent })
 
 function RouteComponent() {
-  return
+  return <Navigate to="/rhf-mantine" replace />
 }

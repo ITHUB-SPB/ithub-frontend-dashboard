@@ -1,23 +1,21 @@
-import * as z from "zod"
+import * as z from 'zod'
 
-export const createBookingSchema = z.object({
-    phone: z.string('Заполните поле')
-        .nonempty('Поле не может быть пустым')
-        .regex(/^\+7\d{10}$/, { error: 'Используйте формат +7хххххххххх' }),
-    agreement: z.boolean().optional().default(true),
-    monthOfBirth: z.number('Месяц рождения').int().min(1).max(12),
-    yearOfBirth: z.number('Год рождения').int().min(1900).max(2026),
-    bookingDate: z.iso.date('Выберите день'),
-    bookingTime: z.iso.time('Выберите слот')
+export const today = () => {
+  const date = new Date()
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return local.toISOString().slice(0, 10)
+}
+
+const dateField = z.iso.date('Укажите корректную дату')
+
+export const bookingSchema = z.object({
+  phone: z.string().regex(/^\+7\d{10}$/, 'Формат: +7XXXXXXXXXX'),
+  birthDate: dateField.refine((value) => value <= today(), 'Дата рождения не может быть в будущем'),
+  bookingDate: dateField.refine((value) => value >= today(), 'Дата записи не может быть в прошлом'),
+  bookingTime: z.string().min(1, 'Выберите время'),
+  paymentType: z.enum(['cash', 'card'], 'Выберите способ оплаты'),
 })
 
-export const createBookingStepFirstSchema = createBookingSchema.pick({
-    phone: true,
-    monthOfBirth: true,
-    yearOfBirth: true
-})
-
-export const createBookingStepSecondSchema = createBookingSchema.pick({
-    bookingDate: true,
-    bookingTime: true
-})
+export const createBookingSchema = bookingSchema
+export const createBookingStepFirstSchema = bookingSchema.pick({ phone: true, birthDate: true })
+export const createBookingStepSecondSchema = bookingSchema.pick({ bookingDate: true, bookingTime: true })

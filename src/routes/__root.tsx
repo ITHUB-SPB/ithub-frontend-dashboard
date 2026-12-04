@@ -1,59 +1,25 @@
-import { HeadContent, Scripts, createRootRoute, Link } from '@tanstack/react-router'
-import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
-import { TanStackDevtools } from '@tanstack/react-devtools'
-
+import { HeadContent, Scripts, createRootRoute, useRouterState } from '@tanstack/react-router'
 import appCss from '../styles/global.css?url'
 
 export const Route = createRootRoute({
   head: () => ({
-    meta: [
-      {
-        charSet: 'utf-8',
-      },
-      {
-        name: 'viewport',
-        content: 'width=device-width, initial-scale=1',
-      },
-      {
-        title: 'TanStack Start Starter',
-      },
-    ],
-    links: [
-      {
-        rel: 'stylesheet',
-        href: appCss,
-      },
-    ],
+    meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }, { title: 'Таблицы записей' }],
+    links: [{ rel: 'stylesheet', href: appCss }],
   }),
   shellComponent: RootDocument,
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <nav>
-          <Link to="/rhf-mantine">Mantine + RHF</Link>
-          <Link to="/ant-design">AntD</Link>
-          <Link to="/tanstack-shadcn">Tanstack + Shadcn</Link>
-        </nav>
-        {children}
-        <TanStackDevtools
-          config={{
-            position: 'bottom-right',
-          }}
-          plugins={[
-            {
-              name: 'Tanstack Router',
-              render: <TanStackRouterDevtoolsPanel />,
-            },
-          ]}
-        />
-        <Scripts />
-      </body>
-    </html>
-  )
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  return <html lang="ru"><head><HeadContent /></head><body>
+    <header className="app-header"><div className="app-header__inner">
+      <a href="/rhf-mantine" className="app-title">Записи клиентов</a>
+      <nav className="table-switcher" aria-label="Переключение таблицы">
+        <a href="/rhf-mantine" className="table-switcher__link" aria-current={pathname === '/rhf-mantine' ? 'page' : undefined}>Mantine + React Hook Form</a>
+        <a href="/ant-design" className="table-switcher__link" aria-current={pathname === '/ant-design' ? 'page' : undefined}>Ant Design</a>
+        <a href="/tanstack-shadcn" className="table-switcher__link" aria-current={pathname === '/tanstack-shadcn' ? 'page' : undefined}>TanStack + Shadcn</a>
+      </nav>
+    </div></header>
+    <main>{children}</main><Scripts />
+  </body></html>
 }

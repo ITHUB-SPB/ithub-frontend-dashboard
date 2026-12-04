@@ -1,37 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-
-import { MantineProvider, Modal, Stack, Button, Group } from '@mantine/core';
+import { MantineProvider, Modal, Button, Group, Stack, Title } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
-import { useDisclosure } from '@mantine/hooks';
-
-import '@mantine/core/styles.css';
-import '@mantine/dates/styles.css';
-import '@mantine/notifications/styles.css';
-
-import HookForm from '#/forms/hook-form';
-import MantineTable from '#/tables/mantine-table';
-
+import { useDisclosure } from '@mantine/hooks'
+import { DatesProvider } from '@mantine/dates'
+import 'dayjs/locale/ru'
+import '@mantine/core/styles.css'; import '@mantine/dates/styles.css'; import '@mantine/notifications/styles.css'
+import HookForm from '#/forms/hook-form'; import MantineTable from '#/tables/mantine-table'
 export const Route = createFileRoute('/rhf-mantine')({ component: Home })
-
-
-function Home() {
-  const [opened, { open, close }] = useDisclosure()
-
-  return (
-    <MantineProvider>
-      <Notifications />
-      <Stack p="lg" gap="lg">
-        <Group justify='space-between'>
-          <h1 className="text-4xl mb-4 font-bold">React Hook Form</h1>
-          <Button onClick={open}>Добавить клиента</Button>
-        </Group>
-
-        <MantineTable />
-
-        <Modal title="Новый клиент" opened={opened} onClose={close}>
-          <HookForm />
-        </Modal>
-      </Stack>
-    </MantineProvider >
-  )
-}
+function Home() { const [opened,{open,close}] = useDisclosure(false); return <MantineProvider theme={{ primaryColor: 'violet', defaultRadius: 'sm' }}><DatesProvider settings={{ locale: 'ru' }}><Notifications /><Stack p="xl"><Group justify="space-between"><Title order={1}>Таблица Mantine</Title><Button onClick={open}>Добавить запись</Button></Group><MantineTable /><Modal opened={opened} onClose={close} title="Новая запись"><HookForm onSaved={close} /></Modal></Stack></DatesProvider></MantineProvider> }
