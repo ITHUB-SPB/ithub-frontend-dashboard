@@ -8,6 +8,7 @@ export type Booking = {
   bookingDate: string
   bookingTime: string
   paymentType: 'cash' | 'card'
+  therapist?: string
 }
 
 export const initialBookings: Booking[] = [
